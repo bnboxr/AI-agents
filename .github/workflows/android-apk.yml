@@ -3,7 +3,7 @@ name: HSMC Pay Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ci/android-apk-fix]
 
 permissions:
   contents: write
@@ -40,7 +40,10 @@ jobs:
         working-directory: hsmc-pay-android/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug -PbundleDebugJs=true --no-daemon --stacktrace
+          ls -la ../node_modules/@react-native/gradle-plugin | head -20
+          java -version 2>&1
+          ls -d /usr/lib/jvm/java-17-openjdk-amd64 2>&1 || true
+          ./gradlew assembleDebug -PbundleDebugJs=true -Dorg.gradle.java.installations.paths="$JAVA_HOME" --no-daemon --info
 
       - name: Name APK
         run: |

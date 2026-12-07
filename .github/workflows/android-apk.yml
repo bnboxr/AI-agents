@@ -1,0 +1,66 @@
+name: HSMC Pay Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17 (temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: hsmc-pay-android/package-lock.json
+
+      - name: Install JS dependencies
+        working-directory: hsmc-pay-android
+        run: npm ci
+
+      - name: Short SHA
+        id: sha
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug APK (JS bundled)
+        working-directory: hsmc-pay-android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug -PbundleDebugJs=true --no-daemon --stacktrace
+
+      - name: Name APK
+        run: |
+          cp hsmc-pay-android/android/app/build/outputs/apk/debug/app-debug.apk \
+             "hsmc-pay-debug-${{ steps.sha.outputs.short }}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hsmc-pay-debug-${{ steps.sha.outputs.short }}
+          path: hsmc-pay-debug-${{ steps.sha.outputs.short }}.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ steps.sha.outputs.short }}
+          name: HSMC Pay debug APK ${{ steps.sha.outputs.short }}
+          body: |
+            HSMC Pay Android debug APK built from commit ${{ github.sha }}.
+            Debug-signed with the committed debug.keystore; JS bundle embedded (runs standalone, no Metro server needed).
+          files: hsmc-pay-debug-${{ steps.sha.outputs.short }}.apk
+          fail_on_unmatched_files: true

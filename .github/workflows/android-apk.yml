@@ -40,10 +40,7 @@ jobs:
         working-directory: hsmc-pay-android/android
         run: |
           chmod +x gradlew
-          ls -la ../node_modules/@react-native/gradle-plugin | head -20
-          java -version 2>&1
-          ls -d /usr/lib/jvm/java-17-openjdk-amd64 2>&1 || true
-          ./gradlew assembleDebug -PbundleDebugJs=true -Dorg.gradle.java.installations.paths="$JAVA_HOME" --no-daemon --info
+          ./gradlew assembleDebug -PbundleDebugJs=true -Dorg.gradle.java.installations.paths="$JAVA_HOME" --no-daemon --stacktrace
 
       - name: Name APK
         run: |
